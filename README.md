@@ -88,11 +88,23 @@ node scripts/livemotion-cli.mjs generate \
 ```
 
 ```bash
+# 先预估积分并校验图片（不扣费）
+node scripts/livemotion-cli.mjs generate \
+  --model live_pro \
+  --quality hd \
+  --manifest ./jobs.json \
+  --out ./live_outputs \
+  --dry-run
+
+# 正式提交并自动保存产物（若中断可通过 status / download 断点续传）
 node scripts/livemotion-cli.mjs generate \
   --model live_pro \
   --quality hd \
   --manifest ./jobs.json \
   --out ./live_outputs
+
+node scripts/livemotion-cli.mjs status --out ./live_outputs
+node scripts/livemotion-cli.mjs download --out ./live_outputs --wait
 ```
 
 ---

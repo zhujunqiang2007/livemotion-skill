@@ -5,7 +5,7 @@ description: 调用灵动实况（LiveMotion）OpenAPI 单张或批量按指定�
 
 # 灵动实况（LiveMotion）自动化批量实况图 Skill
 
-本 Skill 遵循跨客户端 **Agent Skills (`SKILL.md`) 开放标准**，内置零依赖命令行工具 `scripts/livemotion-cli.mjs`，可直接对接 **灵动实况（LiveMotion）官方 OpenAPI**（[https://blibli123.com](https://blibli123.com)，与网页端共享账户积分池，生成失败自动退分）。
+本 Skill 遵循跨客户端 **Agent Skills (`SKILL.md`) 开放标准**，内置零依赖命令行工具 `scripts/livemotion-cli.mjs`，可直接对接你部署的灵动实况服务端 OpenAPI（与网页端共享账户积分池，失败自动退分）。
 
 ## 1. 多客户端安装路径对照
 
@@ -13,7 +13,7 @@ description: 调用灵动实况（LiveMotion）OpenAPI 单张或批量按指定�
 
 | AI 客户端 | 全局 Skill 安装目录 | 备注 |
 | :--- | :--- | :--- |
-| **WorkBuddy** | `~/.workbuddy/skills/livemotion-batch/` | 也可在线上 [开发者中心](https://blibli123.com/developer) 下载 `.zip` 通过界面上传 |
+| **WorkBuddy** | `~/.workbuddy/skills/livemotion-batch/` | 也可在线上 `/developer` 页面下载 `.zip` 通过界面上传 |
 | **Gemini CLI** | `~/.gemini/skills/livemotion-batch/`（或 `~/.agents/skills/livemotion-batch/`） | 支持 `/skills` 查看 |
 | **Antigravity** | `~/.gemini/config/skills/livemotion-batch/` | 全局生效 |
 | **阿里千问（Qwen Code）** | `~/.qwen/skills/livemotion-batch/` | 启动时加 `--experimental-skills` 或在设置开启 |
@@ -22,12 +22,12 @@ description: 调用灵动实况（LiveMotion）OpenAPI 单张或批量按指定�
 
 ## 2. 环境准备（持久化写入）
 
-请前往 [灵动实况开发者中心](https://blibli123.com/developer) 创建 `lk-...` 密钥，并**持久化写入环境变量**（避免关闭终端失效；切勿将明文密钥写进 `SKILL.md`）：
+请前往网站 `/developer` 页面创建 `lk-...` 密钥，并**持久化写入环境变量**（避免关闭终端失效；切勿将明文密钥写进 `SKILL.md`）：
 
 ### macOS（`~/.zshrc`） / Linux（`~/.bashrc`）
 ```bash
 cat << 'EOF' >> ~/.zshrc   # Linux bash 请改为 ~/.bashrc
-export LIVEMOTION_BASE_URL="https://blibli123.com"
+export LIVEMOTION_BASE_URL="https://你的域名"   # 本地调试可填 http://localhost:3000
 export LIVEMOTION_API_KEY="lk-你的专属密钥"
 EOF
 source ~/.zshrc
@@ -35,7 +35,7 @@ source ~/.zshrc
 
 ### Windows（PowerShell 用户级）
 ```powershell
-[Environment]::SetEnvironmentVariable("LIVEMOTION_BASE_URL", "https://blibli123.com", "User")
+[Environment]::SetEnvironmentVariable("LIVEMOTION_BASE_URL", "https://你的域名", "User")
 [Environment]::SetEnvironmentVariable("LIVEMOTION_API_KEY", "lk-你的专属密钥", "User")
 ```
 
@@ -78,14 +78,30 @@ node <SKILL_DIR>/scripts/livemotion-cli.mjs generate \
   }
 ]
 ```
-执行批量生产：
+先用 `--dry-run` 预估积分与校验文件，再正式执行批量生产：
 ```bash
+node <SKILL_DIR>/scripts/livemotion-cli.mjs generate \
+  --model live_pro \
+  --quality hd \
+  --manifest ./jobs.json \
+  --out ./live_outputs \
+  --dry-run
+
 node <SKILL_DIR>/scripts/livemotion-cli.mjs generate \
   --model live_pro \
   --quality hd \
   --manifest ./jobs.json \
   --out ./live_outputs
 ```
+
+### 3.5 断点续传（查询状态与补下产物）
+提交后会在 `--out` 目录自动写入 `.livemotion-state.json`。若网络中断或手动退出，可随时恢复查询或下载（不传 ID 时默认操作最近一个批次）：
+```bash
+node <SKILL_DIR>/scripts/livemotion-cli.mjs status --out ./live_outputs
+node <SKILL_DIR>/scripts/livemotion-cli.mjs download --out ./live_outputs --wait
+```
+
+> 常用附加参数：`--camera-protect`（开启 VIP 原片级光学质感增强，+3 分/张）、`--format <pvt|ios|mp4|mov|photo>`、`--duration <2|3|5>`、`--amplitude <subtle|normal|dynamic>`、`--mode live --effect <0..11>`。
 
 ## 4. 交付产物说明
 - 命令执行完毕后，会在 `--out` 目录下自动保存每张照片对应的 **`xxx.pvt.zip`**（Apple 原生实况容器包）并输出 **iPhone 扫码一键保存链接（`share_save_url`）**。
